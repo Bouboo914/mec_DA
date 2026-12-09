@@ -26,7 +26,6 @@ import Departments from './pages/Departments';
 import ImportSlips from './pages/ImportSlips';
 import ExportSlips from './pages/ExportSlips';
 import TerminationSlips from './pages/TerminationSlips';
-import SlipDetails from './pages/SlipDetails';
 import Contracts from './pages/Contracts';
 
 import './App.css';
@@ -39,7 +38,7 @@ function MainLayout({ onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Tên các trang
+  // Page titles
   const pageTitles = {
     '/dashboard': 'Dashboard',
     '/employees': 'Quản lý nhân viên',
@@ -51,7 +50,6 @@ function MainLayout({ onLogout }) {
     '/import-slips': 'Quản lý phiếu nhập',
     '/export-slips': 'Quản lý phiếu xuất',
     '/termination-slips': 'Quản lý phiếu hủy',
-    '/slip-details': 'Chi tiết phiếu',
     '/contracts': 'Quản lý hợp đồng'
   };
 
@@ -67,7 +65,7 @@ function MainLayout({ onLogout }) {
         onLogout={onLogout}
       />
 
-      {/* Nội dung chính */}
+      {/* Main content */}
       <main className="main-content">
 
         <Header title={title} />
@@ -76,79 +74,39 @@ function MainLayout({ onLogout }) {
 
           <Routes>
 
-            {/* Dashboard */}
             <Route
-              path="/dashboard"
-              element={<Dashboard />}
+              path="/"
+              element={<Navigate to="/dashboard" replace />}
             />
 
-            {/* Quản lý nhân viên */}
-            <Route
-              path="/employees"
-              element={<Employees />}
-            />
+            <Route path="/dashboard" element={<Dashboard />} />
 
-            {/* Quản lý tài khoản */}
-            <Route
-              path="/accounts"
-              element={<Accounts />}
-            />
+            <Route path="/employees" element={<Employees />} />
 
-            {/* Quản lý thuốc */}
-            <Route
-              path="/medicines"
-              element={<Medicines />}
-            />
+            <Route path="/accounts" element={<Accounts />} />
 
-            {/* Quản lý nhà cung cấp */}
-            <Route
-              path="/suppliers"
-              element={<Suppliers />}
-            />
+            <Route path="/medicines" element={<Medicines />} />
 
-            {/* Quản lý lô thuốc */}
-            <Route
-              path="/batches"
-              element={<Batches />}
-            />
+            <Route path="/suppliers" element={<Suppliers />} />
 
-            {/* Quản lý khoa / phòng */}
-            <Route
-              path="/departments"
-              element={<Departments />}
-            />
+            <Route path="/batches" element={<Batches />} />
 
-            {/* Quản lý phiếu nhập */}
-            <Route
-              path="/import-slips"
-              element={<ImportSlips />}
-            />
+            <Route path="/departments" element={<Departments />} />
 
-            {/* Quản lý phiếu xuất */}
-            <Route
-              path="/export-slips"
-              element={<ExportSlips />}
-            />
+            <Route path="/import-slips" element={<ImportSlips />} />
 
-            {/* Quản lý phiếu hủy */}
-            <Route
-              path="/termination-slips"
-              element={<TerminationSlips />}
-            />
+            <Route path="/export-slips" element={<ExportSlips />} />
 
-            {/* Chi tiết phiếu */}
+            <Route path="/termination-slips" element={<TerminationSlips />} />
+
             <Route
               path="/slip-details"
-              element={<SlipDetails />}
+              element={<Navigate to="/import-slips" replace />}
             />
 
-            {/* Quản lý hợp đồng */}
-            <Route
-              path="/contracts"
-              element={<Contracts />}
-            />
+            <Route path="/contracts" element={<Contracts />} />
 
-            {/* Các trang chưa xây dựng */}
+            {/* Unimplemented pages */}
             <Route
               path="*"
               element={
@@ -170,33 +128,43 @@ function MainLayout({ onLogout }) {
   );
 }
 
+// ======================================
+// APP CONTENT
+// ======================================
+
 function AppContent() {
+
+  // Check JWT token on application startup
   const [isLoggedIn, setIsLoggedIn] = useState(
-    localStorage.getItem('isLoggedIn') === 'true'
+    () => !!localStorage.getItem('access_token')
   );
 
   const navigate = useNavigate();
 
-  // Xử lý đăng nhập
+  // Handle successful login
   const handleLogin = () => {
     setIsLoggedIn(true);
-    navigate('/dashboard');
+    navigate('/dashboard', { replace: true });
   };
 
-  // Xử lý đăng xuất
+  // Handle logout
   const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn');
+
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('userid');
     localStorage.removeItem('username');
+    localStorage.removeItem('employee_name');
+    localStorage.removeItem('position_code');
 
     setIsLoggedIn(false);
 
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   return (
     <Routes>
 
-      {/* Trang đăng nhập */}
+      {/* Login page */}
       <Route
         path="/login"
         element={
@@ -206,7 +174,7 @@ function AppContent() {
         }
       />
 
-      {/* Các trang sau khi đăng nhập */}
+      {/* Protected application pages */}
       <Route
         path="/*"
         element={
@@ -219,6 +187,10 @@ function AppContent() {
     </Routes>
   );
 }
+
+// ======================================
+// APP
+// ======================================
 
 function App() {
   return (

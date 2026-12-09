@@ -1,6 +1,6 @@
-
 import React from 'react';
 import ResourcePage from '../components/ResourcePlace';
+import medicineService from '../services/medicine.service';
 
 const columns = [
   { key: 'id', label: 'Mã thuốc' },
@@ -10,30 +10,19 @@ const columns = [
   { key: 'unit', label: 'Đơn vị' },
   { key: 'dosage_form', label: 'Dạng bào chế' },
   { key: 'import_price', label: 'Giá nhập' },
-  { key: 'sale_price', label: 'Giá bán' }
+  { key: 'sale_price', label: 'Giá bán' },
 ];
 
-const data = [
-  {
-    id: 'TH001',
-    name: 'Paracetamol',
-    active_ingredient: 'Paracetamol',
-    strength: '500mg',
-    unit: 'Viên',
-    dosage_form: 'Viên nén',
-    import_price: '500đ',
-    sale_price: '800đ'
-  },
-  {
-    id: 'TH002',
-    name: 'Amoxicillin',
-    active_ingredient: 'Amoxicillin',
-    strength: '500mg',
-    unit: 'Viên',
-    dosage_form: 'Viên nang',
-    import_price: '1.000đ',
-    sale_price: '1.500đ'
-  }
+const fields = [
+  { key: 'name', label: 'Tên thuốc' },
+  { key: 'active_ingredient', label: 'Hoạt chất', required: false, nullable: true },
+  { key: 'strength', label: 'Hàm lượng', type: 'number', required: false, nullable: true },
+  { key: 'unit', label: 'Đơn vị', required: false, nullable: true },
+  { key: 'dosage_form', label: 'Dạng bào chế', required: false, nullable: true },
+  { key: 'indication', label: 'Chỉ định', type: 'textarea', required: false, nullable: true },
+  { key: 'contraindication', label: 'Chống chỉ định', type: 'textarea', required: false, nullable: true },
+  { key: 'import_price', label: 'Giá nhập', type: 'number', min: 0, required: false, nullable: true },
+  { key: 'sale_price', label: 'Giá bán', type: 'number', min: 0, required: false, nullable: true },
 ];
 
 function Medicines() {
@@ -42,7 +31,9 @@ function Medicines() {
       title="Quản lý thuốc"
       description="Quản lý danh mục và thông tin các loại thuốc."
       columns={columns}
-      data={data}
+      fields={fields}
+      service={medicineService}
+      accessScope="manageAll"
     />
   );
 }

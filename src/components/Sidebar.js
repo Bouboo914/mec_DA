@@ -10,7 +10,6 @@ import {
   ClipboardList,
   FileText,
   FileArchive,
-  ScrollText,
   LogOut
 } from 'lucide-react';
 
@@ -54,7 +53,7 @@ const menuItems = [
         icon: Boxes
       },
       {
-        name: 'Khoa / Phòng',
+        name: 'Khoa',
         path: '/departments',
         icon: Building2
       }
@@ -77,11 +76,6 @@ const menuItems = [
         name: 'Phiếu hủy',
         path: '/termination-slips',
         icon: FileArchive
-      },
-      {
-        name: 'Chi tiết phiếu',
-        path: '/slip-details',
-        icon: ScrollText
       },
       {
         name: 'Hợp đồng',
@@ -117,9 +111,8 @@ function Sidebar({ currentPath, onNavigate, onLogout }) {
               return (
                 <button
                   key={item.path}
-                  className={`menu-item ${
-                    currentPath === item.path ? 'active' : ''
-                  }`}
+                  className={`menu-item ${currentPath === item.path ? 'active' : ''
+                    }`}
                   onClick={() => onNavigate(item.path)}
                 >
                   <Icon size={19} />

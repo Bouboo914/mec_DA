@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pill,
   Users,
@@ -7,39 +7,86 @@ import {
   TrendingUp,
   TrendingDown
 } from 'lucide-react';
-
-const statistics = [
-  {
-    title: 'Tổng số thuốc',
-    value: '120',
-    description: 'Danh mục thuốc',
-    icon: Pill,
-    color: 'blue'
-  },
-  {
-    title: 'Tổng số nhân viên',
-    value: '25',
-    description: 'Nhân viên đang quản lý',
-    icon: Users,
-    color: 'green'
-  },
-  {
-    title: 'Tổng số lô thuốc',
-    value: '86',
-    description: 'Các lô đang quản lý',
-    icon: Boxes,
-    color: 'purple'
-  },
-  {
-    title: 'Thuốc sắp hết hạn',
-    value: '08',
-    description: 'Cần kiểm tra',
-    icon: AlertTriangle,
-    color: 'orange'
-  }
-];
+import medicineService from '../services/medicine.service';
+import employeeService from '../services/employees.service';
+import batchService from '../services/batches.service';
 
 function Dashboard() {
+  const [statistics, setStatistics] = useState([
+    {
+      title: "Tổng số thuốc",
+      value: 0,
+      description: "Thuốc trong hệ thống",
+      icon: Pill,
+      color: "blue",
+    },
+    {
+      title: "Tổng số nhân viên",
+      value: 0,
+      // description: "Nhân viên đang quản lý",
+      icon: Users,
+      color: "green",
+    },
+    {
+      title: "Tổng số lô thuốc",
+      value: 0,
+      description: "Lô thuốc trong kho",
+      icon: Boxes,
+      color: "orange",
+    },
+  ])
+
+  const [loading, setLoading] = useState(true);
+  // const [error, setError] = useState(null);
+  const [expiryCount, setExpiryCount] = useState(0);
+
+  useEffect(() => {
+    const fetchStatistics = async () => {
+      try {
+        setLoading(true);
+
+        const [medicineCount, employeeCount, batchCount, expiryCountValue] =
+          await Promise.all([
+            medicineService.countAll(),
+            employeeService.countAll(),
+            batchService.countAll(),
+            batchService.expiryCount(),
+          ]);
+
+        setStatistics((previous) =>
+          previous.map((item) => {
+            switch (item.title) {
+              case "Tổng số thuốc":
+                return { ...item, value: medicineCount };
+
+              case "Tổng số nhân viên":
+                return { ...item, value: employeeCount };
+
+              case "Tổng số lô thuốc":
+                return { ...item, value: batchCount };
+
+              default:
+                return item;
+            }
+          })
+        );
+
+        setExpiryCount(expiryCountValue);
+
+      } catch (err) {
+        console.error("Failed to fetch dashboard statistics:", err);
+        // setError("Không thể tải dữ liệu thống kê.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStatistics();
+  }, []);
+
+  if (loading) return <p>Đang tải dữ liệu...</p>;
+  // if (error) return <p>{error}</p>;
+
   return (
     <div className="dashboard">
       <div className="welcome-section">
@@ -76,7 +123,7 @@ function Dashboard() {
       </div>
 
       <div className="dashboard-grid">
-        <div className="dashboard-panel">
+        {/* <div className="dashboard-panel">
           <h3>Tình hình nhập - xuất kho</h3>
 
           <div className="transaction-item">
@@ -104,7 +151,7 @@ function Dashboard() {
 
             <strong className="transaction-number">28 phiếu</strong>
           </div>
-        </div>
+        </div> */}
 
         <div className="dashboard-panel">
           <h3>Cảnh báo kho</h3>
@@ -113,7 +160,10 @@ function Dashboard() {
             <AlertTriangle size={21} />
             <div>
               <strong>Thuốc sắp hết hạn</strong>
-              <p>Có 08 lô thuốc cần kiểm tra hạn sử dụng.</p>
+              <p>
+                Có <strong className="expiry-count">{expiryCount}</strong> lô
+                thuốc cần kiểm tra hạn sử dụng.
+              </p>
             </div>
           </div>
 
@@ -127,13 +177,13 @@ function Dashboard() {
         </div>
       </div>
 
-      <div className="dashboard-panel">
+      {/* <div className="dashboard-panel">
         <h3>Thông tin hệ thống</h3>
         <p>
           Đây là giao diện thử nghiệm sử dụng dữ liệu mẫu.
           Các chức năng quản lý sẽ được xây dựng ở những phần tiếp theo.
         </p>
-      </div>
+      </div> */}
     </div>
   );
 }

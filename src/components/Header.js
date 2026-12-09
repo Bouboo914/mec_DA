@@ -18,8 +18,8 @@ function Header({ title }) {
           <UserCircle size={35} />
 
           <div>
-            <strong>Quản trị viên</strong>
-            <span>Administrator</span>
+            <strong>{localStorage.getItem('username') || 'Tài khoản'}</strong>
+            <span>{localStorage.getItem('employee_name') || 'Nhân viên'}</span>
           </div>
         </div>
       </div>

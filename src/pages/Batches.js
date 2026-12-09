@@ -1,45 +1,55 @@
-
 import React from 'react';
 import ResourcePage from '../components/ResourcePlace';
+import BatchExpiryIndicator from '../components/BatchExpiryIndicator';
+import batchService from '../services/batches.service';
+import medicineService from '../services/medicine.service';
+import { formatBatchExpiryDate, sortBatchesByExpiry } from '../batchUtils';
 
 const columns = [
   { key: 'id', label: 'Mã lô' },
   { key: 'medicine_id', label: 'Mã thuốc' },
   { key: 'batch_number', label: 'Số lô' },
   { key: 'manufacture_date', label: 'Ngày sản xuất' },
-  { key: 'expiry_date', label: 'Hạn sử dụng' },
+  {
+    key: 'expiry_date',
+    label: 'Hạn sử dụng',
+    render: (value) => {
+      return (
+        <BatchExpiryIndicator expiryDate={value}>
+          {formatBatchExpiryDate(value)}
+        </BatchExpiryIndicator>
+      );
+    },
+  },
   { key: 'quantity', label: 'Số lượng' },
-  { key: 'storage_location', label: 'Vị trí lưu kho' }
+  { key: 'storage_location', label: 'Vị trí lưu kho' },
 ];
 
-const data = [
+const fields = [
   {
-    id: 'LO001',
-    medicine_id: 'TH001',
-    batch_number: 'PAR001',
-    manufacture_date: '01/01/2026',
-    expiry_date: '01/01/2028',
-    quantity: '500',
-    storage_location: 'Kệ A01'
+    key: 'medicine_id',
+    label: 'Thuốc',
+    type: 'searchable-select',
+    optionsService: medicineService,
+    optionLabel: (medicine) => `#${medicine.id} - ${medicine.name}`,
   },
-  {
-    id: 'LO002',
-    medicine_id: 'TH002',
-    batch_number: 'AMO002',
-    manufacture_date: '15/02/2026',
-    expiry_date: '15/02/2028',
-    quantity: '300',
-    storage_location: 'Kệ B02'
-  }
+  { key: 'batch_number', label: 'Số lô', type: 'number', min: 1 },
+  { key: 'manufacture_date', label: 'Ngày sản xuất', type: 'date', required: false, nullable: true },
+  { key: 'expiry_date', label: 'Hạn sử dụng', type: 'date', required: false, nullable: true },
+  { key: 'quantity', label: 'Số lượng', type: 'number', min: 0 },
+  { key: 'storage_location', label: 'Vị trí lưu kho', required: false, nullable: true },
 ];
 
 function Batches() {
   return (
     <ResourcePage
       title="Quản lý lô thuốc"
-      description="Theo dõi số lô, hạn sử dụng và số lượng tồn kho."
+      description="Theo dõi số lô và tồn kho; các lô gần hạn nhất hiển thị trước."
       columns={columns}
-      data={data}
+      fields={fields}
+      service={batchService}
+      accessScope="manageAll"
+      sortRecords={sortBatchesByExpiry}
     />
   );
 }
