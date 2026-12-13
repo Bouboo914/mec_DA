@@ -1,36 +1,29 @@
-
 import React from 'react';
 import ResourcePage from '../components/ResourcePlace';
+import departmentsService from '../services/departments.service';
 
 const columns = [
-  { key: 'id', label: 'Mã khoa/phòng' },
-  { key: 'name', label: 'Tên khoa/phòng' },
+  { key: 'id', label: 'Mã khoa' },
+  { key: 'name', label: 'Tên khoa' },
   { key: 'phone', label: 'Số điện thoại' },
-  { key: 'deputy_head_name', label: 'Tên trưởng/phụ trách' }
+  { key: 'deputy_head_name', label: 'Tên trưởng/phụ trách' },
 ];
 
-const data = [
-  {
-    id: 'KHOA001',
-    name: 'Khoa Nội',
-    phone: '0281111222',
-    deputy_head_name: 'Nguyễn Văn Hùng'
-  },
-  {
-    id: 'KHOA002',
-    name: 'Khoa Ngoại',
-    phone: '0283333444',
-    deputy_head_name: 'Trần Thị Lan'
-  }
+const fields = [
+  { key: 'name', label: 'Tên khoa' },
+  { key: 'phone', label: 'Số điện thoại', required: false, nullable: true },
+  { key: 'deputy_head_name', label: 'Tên trưởng/phụ trách', required: false, nullable: true },
 ];
 
 function Departments() {
   return (
     <ResourcePage
-      title="Quản lý khoa/phòng"
+      title="Quản lý danh mục khoa"
       description="Quản lý thông tin các khoa và phòng ban."
       columns={columns}
-      data={data}
+      fields={fields}
+      service={departmentsService}
+      accessScope="manageAll"
     />
   );
 }

@@ -1,42 +1,45 @@
-
 import React from 'react';
 import ResourcePage from '../components/ResourcePlace';
+import usersService from '../services/users.service';
+import employeesService from '../services/employees.service';
 
 const columns = [
   { key: 'id', label: 'Mã tài khoản' },
   { key: 'employee_id', label: 'Mã nhân viên' },
   { key: 'username', label: 'Tên đăng nhập' },
-  { key: 'password', label: 'Mật khẩu' },
-  { key: 'permission_id', label: 'Mã quyền' },
-  { key: 'status', label: 'Trạng thái' }
+  { key: 'last_login_time', label: 'Đăng nhập gần nhất' },
 ];
 
-const data = [
+const fields = [
   {
-    id: 'TK001',
-    employee_id: 'NV001',
-    username: 'nhanvien01',
-    password: '********',
-    permission_id: '1',
-    status: 'Đang hoạt động'
+    key: 'employee_id',
+    label: 'Nhân viên',
+    type: 'searchable-select',
+    optionsService: employeesService,
+    optionLabel: (employee) => `#${employee.id} - ${employee.full_name}`,
   },
   {
-    id: 'TK002',
-    employee_id: 'NV002',
-    username: 'quanlykho',
-    password: '********',
-    permission_id: '2',
-    status: 'Đang hoạt động'
-  }
+    key: 'username',
+    label: 'Tên đăng nhập dự kiến',
+    type: 'generated-preview',
+    dependsOn: 'employee_id',
+    previewService: usersService,
+    excludeFromPayload: true,
+    required: false,
+    placeholder: 'Chọn nhân viên để xem trước',
+  },
+  { key: 'password', label: 'Mật khẩu', type: 'password', requiredOnCreate: true },
 ];
 
 function Accounts() {
   return (
     <ResourcePage
       title="Quản lý tài khoản"
-      description="Quản lý tài khoản đăng nhập và quyền sử dụng."
+      description="Quản lý tài khoản đăng nhập của nhân viên."
       columns={columns}
-      data={data}
+      fields={fields}
+      service={usersService}
+      accessScope="manageAll"
     />
   );
 }

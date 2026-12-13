@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 import {
   BrowserRouter,
@@ -26,8 +26,12 @@ import Departments from './pages/Departments';
 import ImportSlips from './pages/ImportSlips';
 import ExportSlips from './pages/ExportSlips';
 import TerminationSlips from './pages/TerminationSlips';
-import SlipDetails from './pages/SlipDetails';
 import Contracts from './pages/Contracts';
+import {
+  clearStoredSession,
+  getAccessTokenExpiry,
+  hasValidAccessToken,
+} from './authUtils';
 
 import './App.css';
 
@@ -39,20 +43,19 @@ function MainLayout({ onLogout }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Tên các trang
+  // Page titles
   const pageTitles = {
-    '/dashboard': 'Dashboard',
-    '/employees': 'Quản lý nhân viên',
-    '/accounts': 'Quản lý tài khoản',
-    '/medicines': 'Quản lý thuốc',
-    '/suppliers': 'Quản lý nhà cung cấp',
-    '/batches': 'Quản lý lô thuốc',
-    '/departments': 'Quản lý khoa / phòng',
-    '/import-slips': 'Quản lý phiếu nhập',
-    '/export-slips': 'Quản lý phiếu xuất',
-    '/termination-slips': 'Quản lý phiếu hủy',
-    '/slip-details': 'Chi tiết phiếu',
-    '/contracts': 'Quản lý hợp đồng'
+    // '/dashboard': 'Dashboard',
+    // '/employees': 'Quản lý nhân viên',
+    // '/accounts': 'Quản lý tài khoản',
+    // '/medicines': 'Quản lý thuốc',
+    // '/suppliers': 'Quản lý nhà cung cấp',
+    // '/batches': 'Quản lý lô thuốc',
+    // '/departments': 'Quản lý khoa / phòng',
+    // '/import-slips': 'Quản lý phiếu nhập',
+    // '/export-slips': 'Quản lý phiếu xuất',
+    // '/termination-slips': 'Quản lý phiếu hủy',
+    // '/contracts': 'Quản lý hợp đồng'
   };
 
   const title = pageTitles[location.pathname] || 'Dashboard';
@@ -67,7 +70,7 @@ function MainLayout({ onLogout }) {
         onLogout={onLogout}
       />
 
-      {/* Nội dung chính */}
+      {/* Main content */}
       <main className="main-content">
 
         <Header title={title} />
@@ -76,84 +79,44 @@ function MainLayout({ onLogout }) {
 
           <Routes>
 
-            {/* Dashboard */}
             <Route
-              path="/dashboard"
-              element={<Dashboard />}
+              path="/"
+              element={<Navigate to="/dashboard" replace />}
             />
 
-            {/* Quản lý nhân viên */}
-            <Route
-              path="/employees"
-              element={<Employees />}
-            />
+            <Route path="/dashboard" element={<Dashboard />} />
 
-            {/* Quản lý tài khoản */}
-            <Route
-              path="/accounts"
-              element={<Accounts />}
-            />
+            <Route path="/employees" element={<Employees />} />
 
-            {/* Quản lý thuốc */}
-            <Route
-              path="/medicines"
-              element={<Medicines />}
-            />
+            <Route path="/accounts" element={<Accounts />} />
 
-            {/* Quản lý nhà cung cấp */}
-            <Route
-              path="/suppliers"
-              element={<Suppliers />}
-            />
+            <Route path="/medicines" element={<Medicines />} />
 
-            {/* Quản lý lô thuốc */}
-            <Route
-              path="/batches"
-              element={<Batches />}
-            />
+            <Route path="/suppliers" element={<Suppliers />} />
 
-            {/* Quản lý khoa / phòng */}
-            <Route
-              path="/departments"
-              element={<Departments />}
-            />
+            <Route path="/batches" element={<Batches />} />
 
-            {/* Quản lý phiếu nhập */}
-            <Route
-              path="/import-slips"
-              element={<ImportSlips />}
-            />
+            <Route path="/departments" element={<Departments />} />
 
-            {/* Quản lý phiếu xuất */}
-            <Route
-              path="/export-slips"
-              element={<ExportSlips />}
-            />
+            <Route path="/import-slips" element={<ImportSlips />} />
 
-            {/* Quản lý phiếu hủy */}
-            <Route
-              path="/termination-slips"
-              element={<TerminationSlips />}
-            />
+            <Route path="/export-slips" element={<ExportSlips />} />
 
-            {/* Chi tiết phiếu */}
+            <Route path="/termination-slips" element={<TerminationSlips />} />
+
             <Route
               path="/slip-details"
-              element={<SlipDetails />}
+              element={<Navigate to="/import-slips" replace />}
             />
 
-            {/* Quản lý hợp đồng */}
-            <Route
-              path="/contracts"
-              element={<Contracts />}
-            />
+            <Route path="/contracts" element={<Contracts />} />
 
-            {/* Các trang chưa xây dựng */}
+            {/* Unimplemented pages */}
             <Route
               path="*"
               element={
                 <div className="coming-soon">
-                  <h2>{title}</h2>
+                  {/* <h2>{title}</h2> */}
                   <p>
                     Chức năng này sẽ được xây dựng
                     ở phần tiếp theo.
@@ -170,33 +133,79 @@ function MainLayout({ onLogout }) {
   );
 }
 
+// ======================================
+// APP CONTENT
+// ======================================
+
 function AppContent() {
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    localStorage.getItem('isLoggedIn') === 'true'
-  );
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    const token = localStorage.getItem('access_token');
+    const valid = hasValidAccessToken(token);
+    if (!valid) clearStoredSession();
+    return valid;
+  });
 
   const navigate = useNavigate();
 
-  // Xử lý đăng nhập
+  // Handle successful login
   const handleLogin = () => {
     setIsLoggedIn(true);
-    navigate('/dashboard');
+    navigate('/dashboard', { replace: true });
   };
 
-  // Xử lý đăng xuất
-  const handleLogout = () => {
-    localStorage.removeItem('isLoggedIn');
-    localStorage.removeItem('username');
-
+  // Handle logout
+  const handleLogout = useCallback(() => {
+    clearStoredSession();
     setIsLoggedIn(false);
+    navigate('/login', { replace: true });
+  }, [navigate]);
 
-    navigate('/login');
-  };
+  useEffect(() => {
+    if (!isLoggedIn) return undefined;
+
+    const verifySession = () => {
+      const token = localStorage.getItem('access_token');
+      if (!hasValidAccessToken(token)) {
+        handleLogout();
+      }
+    };
+
+    const verifyWhenVisible = () => {
+      if (document.visibilityState === 'visible') verifySession();
+    };
+
+    let expiryTimer;
+    const scheduleExpiryCheck = () => {
+      const expiry = getAccessTokenExpiry(localStorage.getItem('access_token'));
+      if (expiry === null) {
+        verifySession();
+        return;
+      }
+
+      const delay = Math.min(Math.max(expiry - Date.now(), 0), 2147483647);
+      expiryTimer = window.setTimeout(() => {
+        verifySession();
+        if (hasValidAccessToken(localStorage.getItem('access_token'))) {
+          scheduleExpiryCheck();
+        }
+      }, delay);
+    };
+    scheduleExpiryCheck();
+
+    window.addEventListener('pageshow', verifySession);
+    document.addEventListener('visibilitychange', verifyWhenVisible);
+
+    return () => {
+      window.removeEventListener('pageshow', verifySession);
+      document.removeEventListener('visibilitychange', verifyWhenVisible);
+      if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
+    };
+  }, [handleLogout, isLoggedIn]);
 
   return (
     <Routes>
 
-      {/* Trang đăng nhập */}
+      {/* Login page */}
       <Route
         path="/login"
         element={
@@ -206,7 +215,7 @@ function AppContent() {
         }
       />
 
-      {/* Các trang sau khi đăng nhập */}
+      {/* Protected application pages */}
       <Route
         path="/*"
         element={
@@ -219,6 +228,10 @@ function AppContent() {
     </Routes>
   );
 }
+
+// ======================================
+// APP
+// ======================================
 
 function App() {
   return (
