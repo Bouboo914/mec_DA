@@ -18,7 +18,7 @@ const fields = [
 function Suppliers() {
   return (
     <ResourcePage
-      title="Quản lý nhà cung cấp"
+      title="Quản lý danh mục nhà cung cấp"
       description="Quản lý thông tin các đơn vị cung cấp thuốc."
       columns={columns}
       fields={fields}

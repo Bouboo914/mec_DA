@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 import {
   BrowserRouter,
@@ -27,6 +27,11 @@ import ImportSlips from './pages/ImportSlips';
 import ExportSlips from './pages/ExportSlips';
 import TerminationSlips from './pages/TerminationSlips';
 import Contracts from './pages/Contracts';
+import {
+  clearStoredSession,
+  getAccessTokenExpiry,
+  hasValidAccessToken,
+} from './authUtils';
 
 import './App.css';
 
@@ -40,17 +45,17 @@ function MainLayout({ onLogout }) {
 
   // Page titles
   const pageTitles = {
-    '/dashboard': 'Dashboard',
-    '/employees': 'Quản lý nhân viên',
-    '/accounts': 'Quản lý tài khoản',
-    '/medicines': 'Quản lý thuốc',
-    '/suppliers': 'Quản lý nhà cung cấp',
-    '/batches': 'Quản lý lô thuốc',
-    '/departments': 'Quản lý khoa / phòng',
-    '/import-slips': 'Quản lý phiếu nhập',
-    '/export-slips': 'Quản lý phiếu xuất',
-    '/termination-slips': 'Quản lý phiếu hủy',
-    '/contracts': 'Quản lý hợp đồng'
+    // '/dashboard': 'Dashboard',
+    // '/employees': 'Quản lý nhân viên',
+    // '/accounts': 'Quản lý tài khoản',
+    // '/medicines': 'Quản lý thuốc',
+    // '/suppliers': 'Quản lý nhà cung cấp',
+    // '/batches': 'Quản lý lô thuốc',
+    // '/departments': 'Quản lý khoa / phòng',
+    // '/import-slips': 'Quản lý phiếu nhập',
+    // '/export-slips': 'Quản lý phiếu xuất',
+    // '/termination-slips': 'Quản lý phiếu hủy',
+    // '/contracts': 'Quản lý hợp đồng'
   };
 
   const title = pageTitles[location.pathname] || 'Dashboard';
@@ -111,7 +116,7 @@ function MainLayout({ onLogout }) {
               path="*"
               element={
                 <div className="coming-soon">
-                  <h2>{title}</h2>
+                  {/* <h2>{title}</h2> */}
                   <p>
                     Chức năng này sẽ được xây dựng
                     ở phần tiếp theo.
@@ -133,11 +138,12 @@ function MainLayout({ onLogout }) {
 // ======================================
 
 function AppContent() {
-
-  // Check JWT token on application startup
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    () => !!localStorage.getItem('access_token')
-  );
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    const token = localStorage.getItem('access_token');
+    const valid = hasValidAccessToken(token);
+    if (!valid) clearStoredSession();
+    return valid;
+  });
 
   const navigate = useNavigate();
 
@@ -148,18 +154,53 @@ function AppContent() {
   };
 
   // Handle logout
-  const handleLogout = () => {
-
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('userid');
-    localStorage.removeItem('username');
-    localStorage.removeItem('employee_name');
-    localStorage.removeItem('position_code');
-
+  const handleLogout = useCallback(() => {
+    clearStoredSession();
     setIsLoggedIn(false);
-
     navigate('/login', { replace: true });
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!isLoggedIn) return undefined;
+
+    const verifySession = () => {
+      const token = localStorage.getItem('access_token');
+      if (!hasValidAccessToken(token)) {
+        handleLogout();
+      }
+    };
+
+    const verifyWhenVisible = () => {
+      if (document.visibilityState === 'visible') verifySession();
+    };
+
+    let expiryTimer;
+    const scheduleExpiryCheck = () => {
+      const expiry = getAccessTokenExpiry(localStorage.getItem('access_token'));
+      if (expiry === null) {
+        verifySession();
+        return;
+      }
+
+      const delay = Math.min(Math.max(expiry - Date.now(), 0), 2147483647);
+      expiryTimer = window.setTimeout(() => {
+        verifySession();
+        if (hasValidAccessToken(localStorage.getItem('access_token'))) {
+          scheduleExpiryCheck();
+        }
+      }, delay);
+    };
+    scheduleExpiryCheck();
+
+    window.addEventListener('pageshow', verifySession);
+    document.addEventListener('visibilitychange', verifyWhenVisible);
+
+    return () => {
+      window.removeEventListener('pageshow', verifySession);
+      document.removeEventListener('visibilitychange', verifyWhenVisible);
+      if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
+    };
+  }, [handleLogout, isLoggedIn]);
 
   return (
     <Routes>

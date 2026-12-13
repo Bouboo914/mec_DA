@@ -95,6 +95,42 @@ describe('ResourcePage', () => {
     });
   });
 
+  it('normalizes untouched ISO date values to MySQL datetime before saving', async () => {
+    const isoDate = '2026-12-10T17:00:00.000Z';
+    const localDate = new Date(isoDate);
+    const pad = (part) => String(part).padStart(2, '0');
+    const expectedDate = `${localDate.getFullYear()}-${pad(localDate.getMonth() + 1)}`
+      + `-${pad(localDate.getDate())}`;
+    service.getAll.mockResolvedValue([{
+      id: 1,
+      name: 'Ban đầu',
+      effective_date: isoDate,
+    }]);
+
+    render(
+      <ResourcePage
+        title="Hợp đồng"
+        description=""
+        columns={columns}
+        fields={[
+          { key: 'effective_date', label: 'Ngày hiệu lực', type: 'date' },
+        ]}
+        service={service}
+      />,
+    );
+
+    await screen.findByText('Ban đầu');
+    fireEvent.click(screen.getByRole('button', { name: /Sửa Hợp đồng 1/ }));
+    expect(screen.getByLabelText('Ngày hiệu lực').value).toBe(expectedDate);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
+
+    await waitFor(() => {
+      expect(service.update).toHaveBeenCalledWith(1, {
+        effective_date: `${expectedDate} 00:00:00`,
+      });
+    });
+  });
+
   it('waits for delete confirmation before calling the API', async () => {
     render(
       <ResourcePage
@@ -199,7 +235,7 @@ describe('ResourcePage', () => {
       />,
     );
 
-    await screen.findByText('2026-11-30');
+    await screen.findByText('30-NOV-2026');
     const tableRows = Array.from(container.querySelectorAll('tbody tr'));
     expect(tableRows.map((row) => row.cells[0].textContent)).toEqual(['2', '1', '3', '4', '5']);
 

@@ -19,7 +19,7 @@ describe('batch expiry helpers', () => {
   });
 
   test('formats date-only values and sorts missing or invalid dates last', () => {
-    expect(formatBatchExpiryDate('2026-02-03')).toBe('2026-02-03');
+    expect(formatBatchExpiryDate('2026-02-03')).toBe('03-FEB-2026');
     expect(sortBatchesByExpiry([
       { id: 1, expiry_date: null },
       { id: 2, expiry_date: '2027-01-01' },

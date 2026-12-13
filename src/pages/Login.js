@@ -56,7 +56,7 @@ function Login({ onLogin }) {
 
     } catch (err) {
       console.error("Login error:", err);
-      setError("Invalid username or password.");
+      setError("Tên đăng nhập hoặc mật khẩu sai.");
 
     } finally {
       setLoading(false);

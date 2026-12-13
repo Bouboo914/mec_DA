@@ -1,3 +1,5 @@
+import { formatDate } from './dateUtils';
+
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 export const BATCH_EXPIRY_WARNING_DAYS = 90;
 
@@ -54,10 +56,7 @@ function getExpiryTime(value) {
 
 export function formatBatchExpiryDate(value) {
   const date = getExpiryDateParts(value);
-  if (!date) return value ? String(value) : '-';
-
-  const pad = (part) => String(part).padStart(2, '0');
-  return `${date.year}-${pad(date.month)}-${pad(date.day)}`;
+  return date ? formatDate(value) : (value ? String(value) : '-');
 }
 
 export function getBatchExpiryStatus(value, now = new Date()) {

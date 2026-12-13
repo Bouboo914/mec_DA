@@ -28,7 +28,7 @@ const fields = [
 function Medicines() {
   return (
     <ResourcePage
-      title="Quản lý thuốc"
+      title="Quản lý danh mục thuốc"
       description="Quản lý danh mục và thông tin các loại thuốc."
       columns={columns}
       fields={fields}

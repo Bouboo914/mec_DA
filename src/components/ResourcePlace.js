@@ -7,8 +7,8 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import BatchExpiryIndicator from './BatchExpiryIndicator';
 import SearchableSelect from './SearchableSelect';
+import { formatDateTime } from '../dateUtils';
 
 function getErrorMessage(error) {
   const message = error && error.response && error.response.data
@@ -28,7 +28,16 @@ function getInputValue(value, field) {
   }
 
   if (field.type === 'date') {
-    return String(value).slice(0, 10);
+    const text = value instanceof Date ? value.toISOString() : String(value).trim();
+    if (value instanceof Date || /(?:Z|[+-]\d{2}:\d{2})$/i.test(text)) {
+      const date = value instanceof Date ? value : new Date(text);
+      if (!Number.isNaN(date.getTime())) {
+        const pad = (part) => String(part).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+      }
+    }
+
+    return text.slice(0, 10);
   }
   if (field.type === 'datetime-local') {
     const text = String(value).trim();
@@ -73,6 +82,9 @@ function getFieldValue(value, field) {
     || field.valueType === 'number'
   ) {
     return value === '' ? null : Number(value);
+  }
+  if (field.type === 'date' && value) {
+    return `${getInputValue(value, field)} 00:00:00`;
   }
   if (field.type === 'datetime-local' && value) {
     return getMySqlDateTime(value);
@@ -280,11 +292,14 @@ function renderCell(value, column, item, context = {}) {
   if (value === null || value === undefined || value === '') {
     return '-';
   }
+  if (value instanceof Date) {
+    return formatDateTime(value);
+  }
   if (typeof value === 'object') {
     return JSON.stringify(value);
   }
 
-  return String(value);
+  return formatDateTime(value);
 }
 
 function getSlipDetailTotals(details, parentKey) {

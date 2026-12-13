@@ -4,12 +4,57 @@ import {
   Users,
   Boxes,
   AlertTriangle,
-  TrendingUp,
-  TrendingDown
 } from 'lucide-react';
 import medicineService from '../services/medicine.service';
 import employeeService from '../services/employees.service';
 import batchService from '../services/batches.service';
+import {
+  formatBatchExpiryDate,
+  getBatchExpiryLabel,
+  getBatchExpiryStatus,
+  sortBatchesByExpiry,
+} from '../batchUtils';
+import { formatDate } from '../dateUtils';
+
+const LOW_STOCK_THRESHOLD = 20;
+
+function getLowStockMedicines(medicines, batches) {
+  const stockByMedicine = new Map(medicines.map((medicine) => [String(medicine.id), 0]));
+
+  batches.forEach((batch) => {
+    if (getBatchExpiryStatus(batch.expiry_date) === 'expired') return;
+
+    const medicineId = String(batch.medicine_id);
+    if (stockByMedicine.has(medicineId)) {
+      stockByMedicine.set(
+        medicineId,
+        stockByMedicine.get(medicineId) + (Number(batch.quantity) || 0),
+      );
+    }
+  });
+
+  return medicines
+    .map((medicine) => ({
+      ...medicine,
+      stock: stockByMedicine.get(String(medicine.id)),
+    }))
+    .filter((medicine) => medicine.stock <= LOW_STOCK_THRESHOLD)
+    .sort((first, second) => first.stock - second.stock);
+}
+
+function getDashboardExpiryBatches(medicines, batches) {
+  const medicinesById = new Map(
+    medicines.map((medicine) => [String(medicine.id), medicine]),
+  );
+
+  return sortBatchesByExpiry(
+    batches.filter((batch) => getBatchExpiryStatus(batch.expiry_date)),
+  )
+    .map((batch) => ({
+      ...batch,
+      med_name: medicinesById.get(String(batch.medicine_id))?.name,
+    }));
+}
 
 function Dashboard() {
   const [statistics, setStatistics] = useState([
@@ -37,21 +82,32 @@ function Dashboard() {
   ])
 
   const [loading, setLoading] = useState(true);
-  // const [error, setError] = useState(null);
-  const [expiryCount, setExpiryCount] = useState(0);
+  const [alertError, setAlertError] = useState('');
+  const [lowStockMedicines, setLowStockMedicines] = useState([]);
+  const [expiringBatches, setExpiringBatches] = useState([]);
 
   useEffect(() => {
     const fetchStatistics = async () => {
       try {
         setLoading(true);
 
-        const [medicineCount, employeeCount, batchCount, expiryCountValue] =
+        const [
+          medicineCount,
+          employeeCount,
+          batchCount,
+          medicines,
+          batches,
+        ] =
           await Promise.all([
             medicineService.countAll(),
             employeeService.countAll(),
             batchService.countAll(),
-            batchService.expiryCount(),
+            medicineService.getAll(),
+            batchService.getAll(),
           ]);
+        if (!Array.isArray(medicines) || !Array.isArray(batches)) {
+          throw new Error('Dữ liệu cảnh báo kho không đúng định dạng.');
+        }
 
         setStatistics((previous) =>
           previous.map((item) => {
@@ -71,11 +127,13 @@ function Dashboard() {
           })
         );
 
-        setExpiryCount(expiryCountValue);
+        setLowStockMedicines(getLowStockMedicines(medicines, batches));
+        setExpiringBatches(getDashboardExpiryBatches(medicines, batches));
+        setAlertError('');
 
       } catch (err) {
         console.error("Failed to fetch dashboard statistics:", err);
-        // setError("Không thể tải dữ liệu thống kê.");
+        setAlertError('Không thể tải cảnh báo kho. Vui lòng thử lại sau.');
       } finally {
         setLoading(false);
       }
@@ -85,8 +143,6 @@ function Dashboard() {
   }, []);
 
   if (loading) return <p>Đang tải dữ liệu...</p>;
-  // if (error) return <p>{error}</p>;
-
   return (
     <div className="dashboard">
       <div className="welcome-section">
@@ -98,7 +154,7 @@ function Dashboard() {
         </div>
 
         <span className="today-label">
-          Hôm nay: {new Date().toLocaleDateString('vi-VN')}
+          Hôm nay: {formatDate(new Date())}
         </span>
       </div>
 
@@ -159,11 +215,29 @@ function Dashboard() {
           <div className="warning-item">
             <AlertTriangle size={21} />
             <div>
-              <strong>Thuốc sắp hết hạn</strong>
-              <p>
-                Có <strong className="expiry-count">{expiryCount}</strong> lô
-                thuốc cần kiểm tra hạn sử dụng.
-              </p>
+              <strong>Thuốc hết hạn / sắp hết hạn</strong>
+              {alertError ? (
+                <p>{alertError}</p>
+              ) : expiringBatches.length === 0 ? (
+                <p>Không có lô thuốc hết hạn hoặc sắp hết hạn.</p>
+              ) : (
+                <>
+                  <p>
+                    Có <strong className="expiry-count">{expiringBatches.length}</strong> lô
+                    thuốc cần kiểm tra:
+                  </p>
+                  <ul className="dashboard-alert-list">
+                    {expiringBatches.map((batch) => (
+                      <li key={batch.id}>
+                        <strong>{batch.med_name || `Thuốc #${batch.medicine_id}`}</strong>
+                        {' - '}lô {batch.batch_number ?? batch.id}
+                        {' - '}HSD {formatBatchExpiryDate(batch.expiry_date)}
+                        {' - '}{getBatchExpiryLabel(batch.expiry_date)}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
 
@@ -171,7 +245,27 @@ function Dashboard() {
             <AlertTriangle size={21} />
             <div>
               <strong>Tồn kho thấp</strong>
-              <p>Cần kiểm tra các mặt hàng có số lượng thấp.</p>
+              {alertError ? (
+                <p>{alertError}</p>
+              ) : lowStockMedicines.length === 0 ? (
+                <p>Không có thuốc nào có tồn kho thấp.</p>
+              ) : (
+                <>
+                  <p>
+                    Có <strong className="expiry-count">{lowStockMedicines.length}</strong>
+                    {' '}thuốc còn {LOW_STOCK_THRESHOLD} đơn vị
+                    hoặc ít hơn:
+                  </p>
+                  <ul className="dashboard-alert-list">
+                    {lowStockMedicines.map((medicine) => (
+                      <li key={medicine.id}>
+                        <strong>{medicine.name}</strong>
+                        {`: ${medicine.stock}${medicine.unit ? ` ${medicine.unit}` : ' đơn vị'}`}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
         </div>

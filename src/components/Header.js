@@ -5,8 +5,8 @@ function Header({ title }) {
   return (
     <header className="header">
       <div>
-        <h2>{title}</h2>
-        <p>Hệ thống quản lý kho dược phẩm</p>
+        {/* <h2>{title}</h2> */}
+        {/* <p>Hệ thống quản lý kho dược phẩm</p> */}
       </div>
 
       <div className="header-right">

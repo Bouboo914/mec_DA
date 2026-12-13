@@ -18,7 +18,7 @@ const fields = [
 function Departments() {
   return (
     <ResourcePage
-      title="Quản lý khoa"
+      title="Quản lý danh mục khoa"
       description="Quản lý thông tin các khoa và phòng ban."
       columns={columns}
       fields={fields}

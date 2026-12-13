@@ -357,6 +357,18 @@
   color: #dc2626;
 }
 
+.dashboard-alert-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #66727c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.dashboard-alert-list li + li {
+  margin-top: 4px;
+}
+
 /* LOGIN */
 
 .login-container {
