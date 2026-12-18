@@ -49,6 +49,7 @@ function Batches() {
       fields={fields}
       service={batchService}
       accessScope="manageAll"
+      featureKey="batches"
       sortRecords={sortBatchesByExpiry}
     />
   );

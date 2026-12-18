@@ -49,6 +49,7 @@ function Login({ onLogin }) {
       localStorage.setItem("username", decoded.username);
       localStorage.setItem("employee_name", result.employee_name);
       localStorage.setItem("position_code", result.position_code);
+      localStorage.setItem("role_id", String(result.role_id || decoded.role_id || ""));
 
       // console.log(localStorage.getItem("userid"))
 

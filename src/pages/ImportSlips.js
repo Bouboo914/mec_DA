@@ -224,6 +224,7 @@ function ImportSlips() {
       })}
       details={details}
       accessScope="manageSlips"
+      featureKey="import_slips"
     />
   );
 }

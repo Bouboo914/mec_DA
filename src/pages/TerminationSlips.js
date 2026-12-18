@@ -186,6 +186,7 @@ function TerminationSlips() {
       })}
       details={details}
       accessScope="manageSlips"
+      featureKey="termination_slips"
     />
   );
 }

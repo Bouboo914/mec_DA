@@ -65,6 +65,7 @@ function Contracts() {
       fields={fields}
       service={contractsService}
       accessScope="manageAll"
+      featureKey="contracts"
     />
   );
 }

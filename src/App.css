@@ -369,6 +369,61 @@
   margin-top: 4px;
 }
 
+.role-permissions-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.role-permissions-header label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 280px;
+  color: #263238;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.role-permissions-header select {
+  height: 38px;
+  border: 1px solid #dce2e5;
+  border-radius: 7px;
+  padding: 0 10px;
+  background: white;
+}
+
+.role-matrix-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.role-matrix {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.role-matrix th,
+.role-matrix td {
+  border-bottom: 1px solid #edf0f2;
+  padding: 12px;
+  text-align: center;
+}
+
+.role-matrix th:first-child,
+.role-matrix td:first-child {
+  text-align: left;
+  min-width: 180px;
+}
+
+.role-matrix tbody tr:hover {
+  background: #f8fbfa;
+}
+
 /* LOGIN */
 
 .login-container {

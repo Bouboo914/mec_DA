@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react';
 import SearchableSelect from './SearchableSelect';
+import { canUseRoleFeature, loadRolePermissions } from '../rolePermissions';
 import { formatDateTime } from '../dateUtils';
 
 function getErrorMessage(error) {
@@ -562,7 +563,15 @@ function DeleteConfirmation({ label, busy, error, onCancel, onConfirm }) {
   );
 }
 
-function SlipDetailsModal({ slip, config, canManage, onClose }) {
+function SlipDetailsModal({
+  slip,
+  config,
+  canManage,
+  canCreate,
+  canEdit,
+  canDelete,
+  onClose,
+}) {
   const [details, setDetails] = useState([]);
   const [medicinePrices, setMedicinePrices] = useState({});
   const [batches, setBatches] = useState({});
@@ -578,6 +587,9 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
 
   const isDraft = Number(slip.status) === 0;
   const canEditDetails = canManage && isDraft;
+  const canAddDetails = canCreate && isDraft;
+  const canModifyDetails = canEdit && isDraft;
+  const canRemoveDetails = canDelete && isDraft;
   const detailTotals = getSlipDetailTotals(details, config.parentKey);
 
   useEffect(() => {
@@ -720,7 +732,7 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
 
         <div className="slip-detail-heading">
           <h4>Chi tiết thuốc</h4>
-          {canEditDetails && (
+          {canAddDetails && (
             <button type="button" className="primary-button" onClick={() => openEditor('create')}>
               <Plus size={16} />
               Thêm chi tiết
@@ -737,13 +749,13 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
               <thead>
                 <tr>
                   {config.columns.map((column) => <th key={column.key}>{column.label}</th>)}
-                  {canEditDetails && <th>Thao tác</th>}
+                  {(canModifyDetails || canRemoveDetails) && <th>Thao tác</th>}
                 </tr>
               </thead>
               <tbody>
                 {details.length === 0 ? (
                   <tr>
-                    <td colSpan={config.columns.length + (canEditDetails ? 1 : 0)}>
+                    <td colSpan={config.columns.length + ((canModifyDetails || canRemoveDetails) ? 1 : 0)}>
                       <div className="empty-data">
                         <Database size={26} />
                         <p>Phiếu chưa có chi tiết thuốc.</p>
@@ -761,9 +773,9 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
                         })}
                       </td>
                     ))}
-                    {canEditDetails && (
+                    {(canModifyDetails || canRemoveDetails) && (
                       <td className="resource-row-actions">
-                        <button
+                        {canModifyDetails && <button
                           type="button"
                           className="icon-button edit"
                           aria-label={`Sửa chi tiết ${detail.id}`}
@@ -771,8 +783,8 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
                           onClick={() => openEditor('edit', detail)}
                         >
                           <Pencil size={16} />
-                        </button>
-                        <button
+                        </button>}
+                        {canRemoveDetails && <button
                           type="button"
                           className="icon-button delete"
                           aria-label={`Xóa chi tiết ${detail.id}`}
@@ -783,7 +795,7 @@ function SlipDetailsModal({ slip, config, canManage, onClose }) {
                           }}
                         >
                           <Trash2 size={16} />
-                        </button>
+                        </button>}
                       </td>
                     )}
                   </tr>
@@ -846,6 +858,7 @@ function ResourcePage({
   details,
   accessScope,
   sortRecords,
+  featureKey,
 }) {
   const [records, setRecords] = useState([]);
   const [keyword, setKeyword] = useState('');
@@ -860,10 +873,31 @@ function ResourcePage({
   const [deleting, setDeleting] = useState(false);
   const [selectedSlip, setSelectedSlip] = useState(null);
   const [slipTotals, setSlipTotals] = useState({});
+  const [, setPermissionVersion] = useState(0);
   const positionCode = localStorage.getItem('position_code');
-  const canManage = positionCode === 'AD'
+  const legacyCanManage = positionCode === 'AD'
     || positionCode === 'MG'
     || (accessScope === 'manageSlips' && positionCode === 'SE');
+  const canCreate = featureKey
+    ? canUseRoleFeature(featureKey, 'create')
+    : legacyCanManage;
+  const canEdit = featureKey
+    ? canUseRoleFeature(featureKey, 'edit')
+    : legacyCanManage;
+  const canDelete = featureKey
+    ? canUseRoleFeature(featureKey, 'delete')
+    : legacyCanManage;
+  const canManage = canCreate || canEdit || canDelete;
+
+  useEffect(() => {
+    let active = true;
+    loadRolePermissions().finally(() => {
+      if (active) setPermissionVersion((value) => value + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [featureKey]);
 
   const loadRecords = useCallback(async () => {
     setLoading(true);
@@ -959,7 +993,7 @@ function ResourcePage({
         </div>
         <div className="resource-heading-actions">
           <span className="resource-count">{filteredData.length} bản ghi</span>
-          {canManage && (
+          {canCreate && (
             <button type="button" className="primary-button" onClick={() => openEditor('create')}>
               <Plus size={16} />
               Thêm mới
@@ -1010,7 +1044,7 @@ function ResourcePage({
                   ))}
                   {(canManage || details) && (
                     <td className="resource-row-actions">
-                    {canManage && (!details || Number(item.status) === 0) && (
+                    {canEdit && (!details || Number(item.status) === 0) && (
                       <button
                         type="button"
                         className="icon-button edit"
@@ -1038,7 +1072,7 @@ function ResourcePage({
                         <Database size={16} />
                       </button>
                     )}
-                    {canManage && (!details || Number(item.status) === 0) && (
+                    {canDelete && (!details || Number(item.status) === 0) && (
                       <button
                         type="button"
                         className="icon-button delete"
@@ -1102,6 +1136,9 @@ function ResourcePage({
           slip={selectedSlip}
           config={details}
           canManage={canManage}
+          canCreate={canCreate}
+          canEdit={canEdit}
+          canDelete={canDelete}
           onClose={() => {
             setSelectedSlip(null);
             setRefreshKey((key) => key + 1);

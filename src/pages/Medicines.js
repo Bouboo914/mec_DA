@@ -34,6 +34,7 @@ function Medicines() {
       fields={fields}
       service={medicineService}
       accessScope="manageAll"
+      featureKey="medicines"
     />
   );
 }

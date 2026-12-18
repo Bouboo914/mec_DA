@@ -24,6 +24,7 @@ function Departments() {
       fields={fields}
       service={departmentsService}
       accessScope="manageAll"
+      featureKey="departments"
     />
   );
 }

@@ -24,6 +24,7 @@ function Suppliers() {
       fields={fields}
       service={suppliersService}
       accessScope="manageAll"
+      featureKey="suppliers"
     />
   );
 }
