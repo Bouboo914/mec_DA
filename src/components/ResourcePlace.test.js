@@ -25,6 +25,29 @@ describe('ResourcePage', () => {
     };
   });
 
+  it('hides create, edit, and delete controls without the feature rights', async () => {
+    localStorage.setItem('position_code', 'SE');
+    localStorage.removeItem('role_id');
+    localStorage.removeItem('role_permissions');
+    service.getAll.mockResolvedValue([{ id: 1, name: 'Ban đầu' }]);
+
+    render(
+      <ResourcePage
+        title="Tài khoản"
+        description=""
+        columns={columns}
+        fields={fields}
+        service={service}
+        featureKey="accounts"
+      />,
+    );
+
+    await screen.findByText('Ban đầu');
+    expect(screen.queryByRole('button', { name: 'Thêm mới' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sửa Tài khoản 1/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Xóa Tài khoản 1/ })).not.toBeInTheDocument();
+  });
+
   it('only sends edits to the API after Save is pressed', async () => {
     render(
       <ResourcePage

@@ -27,6 +27,9 @@ import ImportSlips from './pages/ImportSlips';
 import ExportSlips from './pages/ExportSlips';
 import TerminationSlips from './pages/TerminationSlips';
 import Contracts from './pages/Contracts';
+import Roles from './pages/Roles';
+import RolePermissions from './pages/RolePermissions';
+import AccountRoles from './pages/AccountRoles';
 import {
   clearStoredSession,
   getAccessTokenExpiry,
@@ -45,17 +48,20 @@ function MainLayout({ onLogout }) {
 
   // Page titles
   const pageTitles = {
-    // '/dashboard': 'Dashboard',
-    // '/employees': 'Quản lý nhân viên',
-    // '/accounts': 'Quản lý tài khoản',
-    // '/medicines': 'Quản lý thuốc',
-    // '/suppliers': 'Quản lý nhà cung cấp',
-    // '/batches': 'Quản lý lô thuốc',
-    // '/departments': 'Quản lý khoa / phòng',
-    // '/import-slips': 'Quản lý phiếu nhập',
-    // '/export-slips': 'Quản lý phiếu xuất',
-    // '/termination-slips': 'Quản lý phiếu hủy',
-    // '/contracts': 'Quản lý hợp đồng'
+    '/dashboard': 'Dashboard',
+    '/employees': 'Quản lý nhân viên',
+    '/accounts': 'Quản lý tài khoản',
+    '/medicines': 'Quản lý thuốc',
+    '/suppliers': 'Quản lý nhà cung cấp',
+    '/batches': 'Quản lý lô thuốc',
+    '/departments': 'Quản lý khoa / phòng',
+    '/import-slips': 'Quản lý phiếu nhập',
+    '/export-slips': 'Quản lý phiếu xuất',
+    '/termination-slips': 'Quản lý phiếu hủy',
+    '/contracts': 'Quản lý hợp đồng',
+    '/roles': 'Quản lý vai trò',
+    '/role-permissions': 'Quản lý quyền vai trò',
+    '/account-roles': 'Gán vai trò tài khoản',
   };
 
   const title = pageTitles[location.pathname] || 'Dashboard';
@@ -110,6 +116,9 @@ function MainLayout({ onLogout }) {
             />
 
             <Route path="/contracts" element={<Contracts />} />
+            <Route path="/roles" element={<Roles />} />
+            <Route path="/role-permissions" element={<RolePermissions />} />
+            <Route path="/account-roles" element={<AccountRoles />} />
 
             {/* Unimplemented pages */}
             <Route

@@ -1,4 +1,5 @@
 import { jwtDecode } from 'jwt-decode';
+import { clearStoredRolePermissions } from './rolePermissions';
 
 export function getAccessTokenExpiry(token) {
   if (!token) return null;
@@ -22,4 +23,6 @@ export function clearStoredSession() {
   localStorage.removeItem('username');
   localStorage.removeItem('employee_name');
   localStorage.removeItem('position_code');
+  localStorage.removeItem('role_id');
+  clearStoredRolePermissions();
 }

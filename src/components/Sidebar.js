@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   Users,
@@ -10,8 +10,12 @@ import {
   ClipboardList,
   FileText,
   FileArchive,
+  ShieldCheck,
+  KeyRound,
+  Link2,
   LogOut
 } from 'lucide-react';
+import { canUseRoleFeature, loadRolePermissions } from '../rolePermissions';
 
 const menuItems = [
   {
@@ -20,7 +24,8 @@ const menuItems = [
       {
         name: 'Dashboard',
         path: '/dashboard',
-        icon: LayoutDashboard
+        icon: LayoutDashboard,
+        feature: 'dashboard'
       }
     ]
   },
@@ -30,32 +35,38 @@ const menuItems = [
       {
         name: 'Nhân viên',
         path: '/employees',
-        icon: Users
+        icon: Users,
+        feature: 'employees'
       },
       {
         name: 'Tài khoản',
         path: '/accounts',
-        icon: UserCog
+        icon: UserCog,
+        feature: 'accounts'
       },
       {
         name: 'Thuốc',
         path: '/medicines',
-        icon: Pill
+        icon: Pill,
+        feature: 'medicines'
       },
       {
         name: 'Nhà cung cấp',
         path: '/suppliers',
-        icon: Truck
+        icon: Truck,
+        feature: 'suppliers'
       },
       {
         name: 'Lô thuốc',
         path: '/batches',
-        icon: Boxes
+        icon: Boxes,
+        feature: 'batches'
       },
       {
         name: 'Khoa',
         path: '/departments',
-        icon: Building2
+        icon: Building2,
+        feature: 'departments'
       }
     ]
   },
@@ -65,28 +76,67 @@ const menuItems = [
       {
         name: 'Phiếu nhập',
         path: '/import-slips',
-        icon: ClipboardList
+        icon: ClipboardList,
+        feature: 'import_slips'
       },
       {
         name: 'Phiếu xuất',
         path: '/export-slips',
-        icon: FileText
+        icon: FileText,
+        feature: 'export_slips'
       },
       {
         name: 'Phiếu hủy',
         path: '/termination-slips',
-        icon: FileArchive
+        icon: FileArchive,
+        feature: 'termination_slips'
       },
       {
         name: 'Hợp đồng',
         path: '/contracts',
-        icon: FileText
+        icon: FileText,
+        feature: 'contracts'
+      }
+    ]
+  },
+  {
+    title: 'PHÂN QUYỀN',
+    items: [
+      {
+        name: 'Vai trò',
+        path: '/roles',
+        icon: ShieldCheck,
+        feature: 'role_permissions'
+      },
+      {
+        name: 'Quyền vai trò',
+        path: '/role-permissions',
+        icon: KeyRound,
+        feature: 'role_permissions'
+      },
+      {
+        name: 'Gán vai trò',
+        path: '/account-roles',
+        icon: Link2,
+        feature: 'accounts'
       }
     ]
   }
 ];
 
 function Sidebar({ currentPath, onNavigate, onLogout }) {
+  const [, setPermissionVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    loadRolePermissions().finally(() => {
+      if (active) setPermissionVersion((value) => value + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
@@ -105,7 +155,9 @@ function Sidebar({ currentPath, onNavigate, onLogout }) {
           <div className="menu-group" key={index}>
             <p className="menu-title">{group.title}</p>
 
-            {group.items.map((item) => {
+            {group.items.filter((item) =>
+              !item.feature || canUseRoleFeature(item.feature, 'view')
+            ).map((item) => {
               const Icon = item.icon;
 
               return (

@@ -186,6 +186,7 @@ function ExportSlips() {
       })}
       details={details}
       accessScope="manageSlips"
+      featureKey="export_slips"
     />
   );
 }

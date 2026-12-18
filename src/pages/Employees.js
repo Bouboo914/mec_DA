@@ -49,6 +49,7 @@ function Employees() {
       fields={fields}
       service={employeeService}
       accessScope="manageAll"
+      featureKey="employees"
     />
   );
 }
