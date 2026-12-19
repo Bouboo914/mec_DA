@@ -18,6 +18,16 @@ const usersService = {
         return response.data;
     },
 
+    getSlipOptions: async () => {
+        const response = await api.get("/users/slip-options");
+        return response.data;
+    },
+
+    getManagerSlipOptions: async () => {
+        const response = await api.get("/users/manager-slip-options");
+        return response.data;
+    },
+
     getById: async (id) => {
         const response = await api.get(`/users/${id}`);
         return response.data;
@@ -32,6 +42,14 @@ const usersService = {
         const response = await api.delete(`/users/${id}`);
         return response.data;
     },
+};
+
+usersService.slipOptions = {
+    getAll: usersService.getSlipOptions,
+};
+
+usersService.managerSlipOptions = {
+    getAll: usersService.getManagerSlipOptions,
 };
 
 export default usersService;

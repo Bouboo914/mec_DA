@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bell, UserCircle } from 'lucide-react';
 
-function Header({ title }) {
+function Header({ title, onNavigate }) {
   return (
     <header className="header">
       <div>
@@ -14,14 +14,19 @@ function Header({ title }) {
           <Bell size={21} />
         </button>
 
-        <div className="user-info">
+        <button
+          type="button"
+          className="user-info user-info-button"
+          onClick={() => onNavigate?.('/change-password')}
+          title="Đổi mật khẩu"
+        >
           <UserCircle size={35} />
 
           <div>
             <strong>{localStorage.getItem('username') || 'Tài khoản'}</strong>
             <span>{localStorage.getItem('employee_name') || 'Nhân viên'}</span>
           </div>
-        </div>
+        </button>
       </div>
     </header>
   );

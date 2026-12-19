@@ -169,6 +169,92 @@
   margin-top: 4px;
 }
 
+.user-info-button {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  padding: 4px;
+}
+
+/* CHANGE PASSWORD */
+
+.change-password-card {
+  max-width: 620px;
+  background: white;
+  border-radius: 10px;
+  padding: 28px;
+  border: 1px solid #e8ecef;
+}
+
+.change-password-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #247466;
+  margin-bottom: 22px;
+}
+
+.change-password-heading h2 {
+  color: #263238;
+  margin: 0 0 4px;
+}
+
+.change-password-heading p {
+  color: #89949d;
+  margin: 0;
+  font-size: 13px;
+}
+
+.change-password-form {
+  display: grid;
+  gap: 10px;
+}
+
+.change-password-form label {
+  color: #263238;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.change-password-form input {
+  height: 42px;
+  border: 1px solid #dce4e8;
+  border-radius: 7px;
+  padding: 0 12px;
+}
+
+.change-password-form button {
+  margin-top: 12px;
+  height: 44px;
+  border: none;
+  border-radius: 7px;
+  background: #247466;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.change-password-form button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.change-password-error,
+.change-password-success {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.change-password-error {
+  color: #c0392b;
+}
+
+.change-password-success {
+  color: #16816d;
+}
+
 /* PAGE */
 
 .page-content {

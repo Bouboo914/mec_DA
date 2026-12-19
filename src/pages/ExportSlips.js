@@ -37,14 +37,14 @@ const fields = [
     key: 'employee_account_id',
     label: 'Nhân viên lập',
     type: 'searchable-select',
-    optionsService: usersService,
+    optionsService: usersService.slipOptions,
     optionLabel: (account) => `#${account.id} - ${account.username}`,
   },
   {
     key: 'manager_account_id',
     label: 'Quản lý',
     type: 'searchable-select',
-    optionsService: usersService,
+    optionsService: usersService.managerSlipOptions,
     optionLabel: (account) => `#${account.id} - ${account.username}`,
   },
   {

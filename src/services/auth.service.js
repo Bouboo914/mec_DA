@@ -25,6 +25,11 @@ const authService = {
     login: async (data) => {
         const response = await api.post("/auth/login", data);
         return response.data;
+    },
+
+    changePassword: async (data) => {
+        const response = await api.put("/auth/change-password", data);
+        return response.data;
     }
 }
 

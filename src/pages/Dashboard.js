@@ -5,9 +5,7 @@ import {
   Boxes,
   AlertTriangle,
 } from 'lucide-react';
-import medicineService from '../services/medicine.service';
-import employeeService from '../services/employees.service';
-import batchService from '../services/batches.service';
+import dashboardService from '../services/dashboard.service';
 import {
   formatBatchExpiryDate,
   getBatchExpiryLabel,
@@ -91,20 +89,13 @@ function Dashboard() {
       try {
         setLoading(true);
 
-        const [
+        const {
           medicineCount,
           employeeCount,
           batchCount,
           medicines,
           batches,
-        ] =
-          await Promise.all([
-            medicineService.countAll(),
-            employeeService.countAll(),
-            batchService.countAll(),
-            medicineService.getAll(),
-            batchService.getAll(),
-          ]);
+        } = await dashboardService.getData();
         if (!Array.isArray(medicines) || !Array.isArray(batches)) {
           throw new Error('Dữ liệu cảnh báo kho không đúng định dạng.');
         }

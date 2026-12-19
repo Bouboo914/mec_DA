@@ -30,6 +30,7 @@ import Contracts from './pages/Contracts';
 import Roles from './pages/Roles';
 import RolePermissions from './pages/RolePermissions';
 import AccountRoles from './pages/AccountRoles';
+import ChangePassword from './pages/ChangePassword';
 import {
   clearStoredSession,
   getAccessTokenExpiry,
@@ -79,7 +80,7 @@ function MainLayout({ onLogout }) {
       {/* Main content */}
       <main className="main-content">
 
-        <Header title={title} />
+        <Header title={title} onNavigate={navigate} />
 
         <div className="page-content">
 
@@ -119,6 +120,7 @@ function MainLayout({ onLogout }) {
             <Route path="/roles" element={<Roles />} />
             <Route path="/role-permissions" element={<RolePermissions />} />
             <Route path="/account-roles" element={<AccountRoles />} />
+            <Route path="/change-password" element={<ChangePassword />} />
 
             {/* Unimplemented pages */}
             <Route

@@ -37,6 +37,10 @@ export async function loadRolePermissions(force = false) {
 }
 
 export function canUseRoleFeature(featureKey, actionKey) {
+  if (actionKey === 'view') {
+    return true;
+  }
+
   const permissions = getStoredRolePermissions();
   if (permissions) {
     return permissions[`${featureKey}.${actionKey}`] === true;
