@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { sortBatchesByExpiry } from '../batchUtils';
 import ResourcePage from './ResourcePlace';
 
@@ -80,6 +80,49 @@ describe('ResourcePage', () => {
     await waitFor(() => {
       expect(service.update).toHaveBeenCalledWith(1, { name: 'Đã lưu' });
     });
+  });
+
+  it('sorts table records client-side in ascending and descending order', async () => {
+    service.getAll.mockResolvedValue([
+      { id: 1, name: 'Phiếu A', status: 0, export_date: '2026-12-10 10:00:00' },
+      { id: 2, name: 'Phiếu B', status: 1, export_date: '2026-12-20 10:00:00' },
+    ]);
+
+    render(
+      <ResourcePage
+        title="Phiếu xuất"
+        description=""
+        columns={[
+          { key: 'id', label: 'Mã' },
+          { key: 'name', label: 'Tên' },
+          { key: 'status', label: 'Trạng thái' },
+          { key: 'export_date', label: 'Ngày xuất' },
+        ]}
+        fields={[
+          {
+            key: 'status',
+            label: 'Trạng thái',
+            type: 'select',
+            options: [
+              { value: 0, label: 'Bản nháp' },
+              { value: 1, label: 'Đã xác nhận' },
+            ],
+          },
+          { key: 'export_date', label: 'Ngày xuất', type: 'datetime-local' },
+        ]}
+        service={service}
+      />,
+    );
+
+    await screen.findByText('Phiếu A');
+    fireEvent.click(screen.getByRole('button', { name: 'Sắp xếp Tên' }));
+    let rows = Array.from(document.querySelectorAll('.resource-table tbody tr'));
+    expect(rows[0].textContent).toContain('Phiếu A');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sắp xếp Tên' }));
+    rows = Array.from(document.querySelectorAll('.resource-table tbody tr'));
+    expect(rows[0].textContent).toContain('Phiếu B');
+    expect(screen.getByText(/Showing 1–2 of 2 items/)).toBeInTheDocument();
   });
 
   it('normalizes untouched ISO datetime values before saving', async () => {
@@ -206,17 +249,18 @@ describe('ResourcePage', () => {
     await screen.findByText('Ban đầu');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mới' }));
 
-    const medicineInput = screen.getByRole('combobox', { name: 'Thuốc' });
+    const editor = screen.getByRole('dialog');
+    const medicineInput = within(editor).getByRole('combobox', { name: 'Thuốc' });
     fireEvent.focus(medicineInput);
-    await screen.findByRole('option', { name: '#1 - Paracetamol' });
+    await within(editor).findByRole('option', { name: '#1 - Paracetamol' });
     fireEvent.change(medicineInput, { target: { value: 'Amox' } });
 
-    expect(screen.queryByRole('option', { name: '#1 - Paracetamol' })).toBeNull();
+    expect(within(editor).queryByRole('option', { name: '#1 - Paracetamol' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
     expect(await screen.findByText('Chọn Thuốc từ danh sách.')).toBeTruthy();
     expect(service.create).not.toHaveBeenCalled();
 
-    fireEvent.click(await screen.findByRole('option', { name: '#2 - Amoxicillin' }));
+    fireEvent.click(await within(editor).findByRole('option', { name: '#2 - Amoxicillin' }));
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => {
@@ -263,9 +307,10 @@ describe('ResourcePage', () => {
     expect(tableRows.map((row) => row.cells[0].textContent)).toEqual(['2', '1', '3', '4', '5']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mới' }));
-    fireEvent.focus(screen.getByRole('combobox', { name: 'Lô thuốc' }));
+    const editor = screen.getByRole('dialog');
+    fireEvent.focus(within(editor).getByRole('combobox', { name: 'Lô thuốc' }));
 
-    const options = await screen.findAllByRole('option');
+    const options = await within(editor).findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
       '#2 - EXPIRED',
       '#1 - SOON',
@@ -360,19 +405,20 @@ describe('ResourcePage', () => {
     await screen.findByText('Ban đầu');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mới' }));
 
-    const medicineInput = screen.getByRole('combobox', { name: 'Thuốc' });
+    const editor = screen.getByRole('dialog');
+    const medicineInput = within(editor).getByRole('combobox', { name: 'Thuốc' });
     fireEvent.focus(medicineInput);
-    fireEvent.click(await screen.findByRole('option', { name: '#1 - Medicine A' }));
+    fireEvent.click(await within(editor).findByRole('option', { name: '#1 - Medicine A' }));
 
-    const batchInput = screen.getByRole('combobox', { name: 'Lô thuốc' });
+    const batchInput = within(editor).getByRole('combobox', { name: 'Lô thuốc' });
     fireEvent.focus(batchInput);
-    expect(await screen.findByRole('option', { name: '#11 - lô A-1' })).toBeTruthy();
-    expect(screen.queryByRole('option', { name: '#22 - lô B-1' })).toBeNull();
+    expect(await within(editor).findByRole('option', { name: '#11 - lô A-1' })).toBeTruthy();
+    expect(within(editor).queryByRole('option', { name: '#22 - lô B-1' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('option', { name: '#11 - lô A-1' }));
+    fireEvent.click(within(editor).getByRole('option', { name: '#11 - lô A-1' }));
     fireEvent.focus(medicineInput);
-    expect(await screen.findByRole('option', { name: '#1 - Medicine A' })).toBeTruthy();
-    expect(screen.queryByRole('option', { name: '#2 - Medicine B' })).toBeNull();
+    expect(await within(editor).findByRole('option', { name: '#1 - Medicine A' })).toBeTruthy();
+    expect(within(editor).queryByRole('option', { name: '#2 - Medicine B' })).toBeNull();
   });
 
   it('calculates slip detail totals from the selected medicine sale price and quantity', async () => {
@@ -421,9 +467,10 @@ describe('ResourcePage', () => {
     await screen.findByText('Ban đầu');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mới' }));
 
-    const medicineInput = screen.getByRole('combobox', { name: 'Thuốc' });
+    const editor = screen.getByRole('dialog');
+    const medicineInput = within(editor).getByRole('combobox', { name: 'Thuốc' });
     fireEvent.focus(medicineInput);
-    fireEvent.click(await screen.findByRole('option', { name: '#1 - Medicine A' }));
+    fireEvent.click(await within(editor).findByRole('option', { name: '#1 - Medicine A' }));
 
     const quantityInput = screen.getByLabelText('Số lượng');
     const unitPriceInput = screen.getByLabelText('Đơn giá');
@@ -580,7 +627,8 @@ describe('ResourcePage', () => {
 
     await screen.findByText('Ban đầu');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mới' }));
-    expect(screen.queryByLabelText('Trạng thái')).toBeNull();
+    const editor = screen.getByRole('dialog');
+    expect(within(editor).queryByLabelText('Trạng thái')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
 
     await waitFor(() => {

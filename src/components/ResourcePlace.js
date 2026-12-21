@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   Database,
   Pencil,
   Plus,
@@ -325,6 +328,43 @@ function getSlipDetailTotals(details, parentKey) {
     totals[key] = (totals[key] || 0) + amount;
     return totals;
   }, {});
+}
+
+function getDateOnly(value) {
+  if (value === null || value === undefined || value === '') return '';
+  const text = String(value).trim();
+  const match = text.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (match) return match[1];
+
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (part) => String(part).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function compareSortValues(firstValue, secondValue) {
+  const first = firstValue === null || firstValue === undefined ? '' : firstValue;
+  const second = secondValue === null || secondValue === undefined ? '' : secondValue;
+
+  const firstNumber = typeof first === 'number' ? first : Number(first);
+  const secondNumber = typeof second === 'number' ? second : Number(second);
+  if (
+    String(first).trim() !== ''
+    && String(second).trim() !== ''
+    && Number.isFinite(firstNumber)
+    && Number.isFinite(secondNumber)
+  ) {
+    return firstNumber - secondNumber;
+  }
+
+  const firstDate = getDateOnly(first);
+  const secondDate = getDateOnly(second);
+  if (firstDate && secondDate) return firstDate.localeCompare(secondDate);
+
+  return String(first).localeCompare(String(second), 'vi', {
+    numeric: true,
+    sensitivity: 'base',
+  });
 }
 
 function RecordEditor({
@@ -862,6 +902,7 @@ function ResourcePage({
 }) {
   const [records, setRecords] = useState([]);
   const [keyword, setKeyword] = useState('');
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: null });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -941,6 +982,25 @@ function ResourcePage({
     ),
   );
 
+  const displayedRecords = sortConfig.key
+    ? [...filteredData].sort((first, second) => {
+      const comparison = compareSortValues(
+        first[sortConfig.key],
+        second[sortConfig.key],
+      );
+      return sortConfig.direction === 'asc' ? comparison : -comparison;
+    })
+    : filteredData;
+
+  const handleSort = (key) => {
+    setSortConfig((previous) => ({
+      key,
+      direction: previous.key === key && previous.direction === 'asc'
+        ? 'desc'
+        : 'asc',
+    }));
+  };
+
   const openEditor = (mode, record = null) => {
     const defaults = { ...(typeof createDefaults === 'function'
       ? createDefaults()
@@ -992,7 +1052,7 @@ function ResourcePage({
           <p>{description}</p>
         </div>
         <div className="resource-heading-actions">
-          <span className="resource-count">{filteredData.length} bản ghi</span>
+          <span className="resource-count">{displayedRecords.length} bản ghi</span>
           {canCreate && (
             <button type="button" className="primary-button" onClick={() => openEditor('create')}>
               <Plus size={16} />
@@ -1022,12 +1082,31 @@ function ResourcePage({
           <table className="resource-table">
             <thead>
               <tr>
-                {columns.map((column) => <th key={column.key}>{column.label}</th>)}
+                {columns.map((column) => (
+                  <th key={column.key}>
+                    <button
+                      type="button"
+                      className={`resource-sort-button ${
+                        sortConfig.key === column.key ? 'active' : ''
+                      }`}
+                      onClick={() => handleSort(column.key)}
+                      aria-label={`Sắp xếp ${column.label}`}
+                      title={`Sắp xếp ${column.label}`}
+                    >
+                      <span>{column.label}</span>
+                      {sortConfig.key === column.key
+                        ? sortConfig.direction === 'asc'
+                          ? <ArrowUp size={13} />
+                          : <ArrowDown size={13} />
+                        : <ArrowUpDown size={13} />}
+                    </button>
+                  </th>
+                ))}
                 {(canManage || details) && <th>Thao tác</th>}
               </tr>
             </thead>
             <tbody>
-              {filteredData.length > 0 ? filteredData.map((item) => (
+              {displayedRecords.length > 0 ? displayedRecords.map((item) => (
                 <tr
                   key={item.id}
                   className={details ? 'resource-clickable-row' : ''}
@@ -1102,6 +1181,15 @@ function ResourcePage({
               )}
             </tbody>
           </table>
+          <div className="resource-table-footer">
+            <span>
+              Showing {displayedRecords.length === 0 ? 0 : 1}–
+              {displayedRecords.length} of {displayedRecords.length} items
+            </span>
+            <span>
+              Showing {columns.length} of {columns.length} columns
+            </span>
+          </div>
         </div>
       )}
 
